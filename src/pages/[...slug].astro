@@ -7,9 +7,13 @@ import Hero from '@components/Hero.astro';
 import Logos from '@components/Logos.astro';
 import Testimonials from '@components/Testimonials.astro';
 import { fetchData, getPageById } from '@data/page';
+import { isSanityConfigured } from '@utils/sanity-client';
 
 export async function getStaticPaths() {
     const data = await fetchData();
+    if (data.length === 0) {
+        return [{ params: { slug: undefined }, props: { id: null } }];
+    }
     return data.map((page: Page) => {
         const slug = page.slug.current === '/' ? undefined : page.slug.current;
         return {
@@ -20,7 +24,7 @@ export async function getStaticPaths() {
 }
 
 const { id } = Astro.props;
-const pages = await getPageById(id);
+const pages = id ? await getPageById(id) : [];
 const page: Page = pages.length ? pages[0] : null;
 
 const { title, sections, metaTitle, metaDescription, socialImage } = page || {};
@@ -35,7 +39,7 @@ const componentMap = {
 ---
 
 {
-    page && (
+    page ? (
         <Layout title={metaTitle ?? title} description={metaDescription} image={socialImage}>
             <div>
                 {sections?.length &&
@@ -44,6 +48,16 @@ const componentMap = {
                         return <Component {...section} />;
                     })}
             </div>
+        </Layout>
+    ) : (
+        <Layout title="Benway Vineyard Collection" description="Oklahoma's First Luxury Vineyard Hospitality Collection">
+            <main class="flex items-center justify-center min-h-[60vh] px-4">
+                <div class="text-center max-w-2xl mx-auto py-24">
+                    <h1 class="text-4xl font-bold mb-6">Benway Vineyard Collection</h1>
+                    <p class="text-lg text-gray-600 mb-4">Oklahoma's First Luxury Vineyard Hospitality Collection</p>
+                    <p class="text-sm text-gray-500">Site content is managed via Sanity CMS. Configure your Sanity environment variables to populate this site with content.</p>
+                </div>
+            </main>
         </Layout>
     )
 }
